@@ -2,7 +2,7 @@ LonelyFreedom_HeartDrama();
 
 function LonelyFreedom_HeartDrama()
 % LONELYFREEDOM_HEARTDRAMA
-% A lyric-synced 1x music visualizer with a pulsing heart and embedded drama video.
+% A lyric-synced 1x music visualizer with an embedded drama video.
 % Audio, timed lyrics, and the full-page background are embedded in this file.
 %
 % Music, story video, story audio, lyrics, and background art are embedded.
@@ -13,8 +13,6 @@ playbackRate = 1.0;
 [storyVideoPath, storyVideoCleanup] = embeddedStoryVideo(); %#ok<NASGU>
 storyVideo = VideoReader(storyVideoPath);
 storyFirstFrame = flipud(readFrame(storyVideo));
-outroStill = flipud(embeddedOutroImage());
-outroStill = imresize(outroStill, [size(storyFirstFrame, 1) size(storyFirstFrame, 2)]);
 
 mono = mean(audioData, 2);
 [envelope, envelopeStep] = makeEnvelope(mono, sampleRate);
@@ -34,17 +32,57 @@ set(axesHandle, 'XLim', [0 aspect], 'YLim', [0 1], ...
 
 backgroundImage = flipud(embeddedBackground());
 image(axesHandle, [0 aspect], [0 1], backgroundImage, 'HitTest', 'off');
-rainCount = 260;
-rainXHead = aspect * rand(1, rainCount);
-rainYHead0 = rand(1, rainCount);
-rainSpeed = 0.25 + 0.85 * rand(1, rainCount);
-rainX = [rainXHead; rainXHead + 0.009; nan(1, rainCount)];
-rainY = [rainYHead0; rainYHead0 - 0.035; nan(1, rainCount)];
-rainLine = plot(axesHandle, rainX(:).', rainY(:).', ...
-    'Color', [0.72 0.83 0.93], 'LineWidth', 0.55, 'HitTest', 'off');
 patch(axesHandle, [0 aspect aspect 0], [0 0 1 1], [0.01 0.015 0.03], ...
-    'FaceAlpha', 0.30, 'EdgeColor', 'none', 'HitTest', 'off');
+    'FaceAlpha', 0.07, 'EdgeColor', 'none', 'HitTest', 'off');
 
+% The source image already has rain. Add only a few soft moving droplets in
+% the outer margins and the open gap between the characters.
+rainCount = 22;
+rainZone = rand(1, rainCount);
+rainPixelsX = zeros(1, rainCount);
+leftMask = rainZone < 0.30;
+centerMask = rainZone >= 0.30 & rainZone < 0.70;
+rightMask = rainZone >= 0.70;
+imageWidth = size(backgroundImage, 2);
+rainPixelsX(leftMask) = (0.02 + 0.045 * rand(1, sum(leftMask))) * imageWidth;
+rainPixelsX(centerMask) = (0.47 + 0.06 * rand(1, sum(centerMask))) * imageWidth;
+rainPixelsX(rightMask) = (0.94 + 0.04 * rand(1, sum(rightMask))) * imageWidth;
+rainXHead = aspect * rainPixelsX / imageWidth;
+rainYHead0 = rand(1, rainCount);
+rainPhase = 2 * pi * rand(1, rainCount);
+rainSpeeds = 0.018 + 0.018 * rand(1, rainCount);
+rainDrifts = 0.0005 + 0.0010 * rand(1, rainCount);
+rainDropSize = 5 + 10 * rand(1, rainCount);
+rainHalo = scatter(axesHandle, rainXHead, rainYHead0, 5 * rainDropSize, ...
+    [0.53 0.72 0.90], 'filled', 'HitTest', 'off');
+set(rainHalo, 'MarkerFaceAlpha', 0.035, 'MarkerEdgeColor', 'none');
+rainDrops = scatter(axesHandle, rainXHead, rainYHead0, rainDropSize, ...
+    [0.78 0.89 0.98], 'filled', 'HitTest', 'off');
+set(rainDrops, 'MarkerFaceAlpha', 0.14, 'MarkerEdgeColor', 'none');
+rainGlints = scatter(axesHandle, rainXHead - 0.001, rainYHead0 + 0.0015, ...
+    max(0.8, 0.18 * rainDropSize), [0.96 0.99 1.00], ...
+    'filled', 'HitTest', 'off');
+set(rainGlints, 'MarkerFaceAlpha', 0.34, 'MarkerEdgeColor', 'none');
+
+% Let the wet strands in the source image catch a quiet moving shimmer.
+hairBeadPixels = [ ...
+     94 270; 112 326; 142 385; 187 146; 267 108; 342 112; ...
+    412 128; 489 106; 548 144; 579 172; 925 20; 963 10; ...
+   1042 6; 1124 9; 1210 29; 1300 67; 1401 116; 956 157];
+hairBeadX = aspect * hairBeadPixels(:, 1).' / size(backgroundImage, 2);
+hairBeadY = 1 - hairBeadPixels(:, 2).' / size(backgroundImage, 1);
+hairBeadSize = 3.5 + 2.0 * mod(1:numel(hairBeadX), 4);
+hairBeadPhase = 2 * pi * rand(size(hairBeadX));
+hairBeadHalo = scatter(axesHandle, hairBeadX, hairBeadY, ...
+    5 * hairBeadSize, [0.56 0.73 0.90], 'filled', 'HitTest', 'off');
+set(hairBeadHalo, 'MarkerFaceAlpha', 0.035, 'MarkerEdgeColor', 'none');
+hairBeadCore = scatter(axesHandle, hairBeadX, hairBeadY, ...
+    hairBeadSize, [0.88 0.95 1.00], 'filled', 'HitTest', 'off');
+set(hairBeadCore, 'MarkerFaceAlpha', 0.13, 'MarkerEdgeColor', 'none');
+hairBeadGlint = scatter(axesHandle, hairBeadX, hairBeadY, ...
+    max(0.8, 0.18 * hairBeadSize), [0.98 1.00 1.00], ...
+    'filled', 'HitTest', 'off');
+set(hairBeadGlint, 'MarkerFaceAlpha', 0.42, 'MarkerEdgeColor', 'none');
 gold = [1.00 0.82 0.48];
 softWhite = [0.92 0.92 0.89];
 muted = [0.64 0.70 0.77];
@@ -56,130 +94,6 @@ text(axesHandle, 0.12, 0.915, '孤独的自由', 'Color', softWhite, ...
 text(axesHandle, 0.125, 0.872, 'san源', 'Color', gold, ...
     'FontName', fontName, 'FontSize', 10, 'VerticalAlignment', 'middle', ...
     'Interpreter', 'none');
-
-% Keep the glass heart in the same upper-center position as the previous design.
-heartCenterX = 0.844;
-heartCenterY = 0.89;
-orbitT = linspace(0, 2 * pi, 240);
-rippleLines = gobjects(1, 3);
-for rippleIndex = 1:3
-    rippleLines(rippleIndex) = plot(axesHandle, nan, nan, ...
-        'Color', [0.70 0.82 0.94], 'LineWidth', 0.7, ...
-        'Visible', 'off', 'HitTest', 'off');
-end
-
-heartAxesWidth = 0.18;
-heartAxesHeight = 0.205;
-heartAxesCenterX = heartCenterX / aspect;
-heartAxesCenterY = heartCenterY;
-glassHeartAxes = axes('Parent', figureHandle, 'Units', 'normalized', ...
-    'Position', [heartAxesCenterX - heartAxesWidth/2, ...
-    heartAxesCenterY - heartAxesHeight/2, heartAxesWidth, heartAxesHeight], ...
-    'Color', 'none', 'Visible', 'off', 'HitTest', 'off');
-hold(glassHeartAxes, 'on');
-view(glassHeartAxes, [0 8]);
-set(glassHeartAxes, 'XLim', [-1.4 1.4], 'YLim', [-1 1], ...
-    'ZLim', [-1.9 1.3], 'DataAspectRatio', [1 1 1], ...
-    'Projection', 'perspective');
-
-% Rebuild the reference's faceted blue glass heart at a real-time friendly mesh size.
-oldRng = rng;
-rng(42);
-heartN = 72;
-heartGrid = linspace(-1.35, 1.35, heartN);
-[heartGX, heartGY, heartGZ] = meshgrid(heartGrid, heartGrid, heartGrid);
-heartField = (heartGX.^2 + (9/4)*heartGY.^2 + heartGZ.^2 - 1).^3 ...
-    - heartGX.^2 .* heartGZ.^3 - (9/80) * heartGY.^2 .* heartGZ.^3;
-heartField = smooth3(heartField, 'gaussian', 3, 0.8);
-[glassFaces, glassVertices] = isosurface(heartGX, heartGY, heartGZ, heartField, 0);
-glassNormals = isonormals(heartGX, heartGY, heartGZ, heartField, glassVertices);
-glassNormals = glassNormals ./ (vecnorm(glassNormals, 2, 2) + eps);
-glassCenters = (glassVertices(glassFaces(:,1), :) + ...
-    glassVertices(glassFaces(:,2), :) + glassVertices(glassFaces(:,3), :)) / 3;
-shardCount = 42;
-seedIndices = randperm(size(glassCenters, 1), shardCount);
-shardSeeds = glassCenters(seedIndices, :);
-distanceMatrix = sqrt(max(0, sum(glassCenters.^2, 2) + ...
-    sum(shardSeeds.^2, 2).' - 2 * (glassCenters * shardSeeds.')));
-[~, shardIds] = min(distanceMatrix, [], 2);
-sortedDistances = sort(distanceMatrix, 2);
-crackFacesMask = (sortedDistances(:,2) - sortedDistances(:,1)) < 0.03;
-viewDirection = [0 -1 0.14];
-viewDirection = viewDirection / norm(viewDirection);
-fresnelAlpha = 0.08 + 0.52 * (1 - abs(glassNormals * viewDirection.')).^3;
-for shardIndex = 1:shardCount
-    shardCenter = shardSeeds(shardIndex, :);
-    faceMask = shardIds == shardIndex;
-    if ~any(faceMask)
-        continue;
-    end
-    explodeDirection = shardCenter / (norm(shardCenter) + eps);
-    if shardCenter(1) < 0
-        shardOffset = explodeDirection * (0.008 + 0.014 * rand);
-    else
-        shardOffset = explodeDirection * (0.003 + 0.006 * rand);
-    end
-    shardFaces = glassFaces(faceMask, :);
-    outerVertices = glassVertices + shardOffset;
-    innerVertices = glassVertices * 0.965 + shardOffset;
-    patch(glassHeartAxes, 'Vertices', innerVertices, 'Faces', shardFaces, ...
-        'VertexNormals', -glassNormals, 'FaceColor', [0.43 0.78 0.95], ...
-        'FaceAlpha', 0.12, 'EdgeColor', 'none', ...
-        'FaceLighting', 'phong', 'AmbientStrength', 0.24, ...
-        'DiffuseStrength', 0.35, 'SpecularStrength', 0.95, ...
-        'SpecularExponent', 70, 'HitTest', 'off');
-    patch(glassHeartAxes, 'Vertices', outerVertices, 'Faces', shardFaces, ...
-        'VertexNormals', glassNormals, 'FaceColor', [0.77 0.93 1.00], ...
-        'FaceAlpha', 'interp', 'FaceVertexAlphaData', fresnelAlpha, ...
-        'AlphaDataMapping', 'none', 'EdgeColor', 'none', ...
-        'FaceLighting', 'phong', 'AmbientStrength', 0.18, ...
-        'DiffuseStrength', 0.32, 'SpecularStrength', 1.0, ...
-        'SpecularExponent', 110, 'HitTest', 'off');
-    crackFaces = glassFaces(faceMask & crackFacesMask, :);
-    if ~isempty(crackFaces)
-        patch(glassHeartAxes, 'Vertices', outerVertices, 'Faces', crackFaces, ...
-            'VertexNormals', glassNormals, 'FaceColor', [0.91 0.99 1.00], ...
-            'FaceAlpha', 0.52, 'EdgeColor', [0.91 0.98 1.00], ...
-            'EdgeAlpha', 0.45, 'LineWidth', 0.45, ...
-            'FaceLighting', 'phong', 'SpecularStrength', 1.0, ...
-            'SpecularExponent', 130, 'HitTest', 'off');
-    end
-end
-
-liquidVertices = glassVertices * 0.945;
-liquidCenters = glassCenters * 0.945;
-liquidSurface = 0.18 * liquidCenters(:,1) - 0.12 + ...
-    0.035 * sin(7 * liquidCenters(:,1)) .* cos(7 * liquidCenters(:,2));
-liquidFaceCenters = (liquidCenters(glassFaces(:,1), :) + ...
-    liquidCenters(glassFaces(:,2), :) + liquidCenters(glassFaces(:,3), :)) / 3;
-liquidFaceMask = liquidFaceCenters(:,3) < ...
-    0.18 * liquidFaceCenters(:,1) - 0.12 + ...
-    0.035 * sin(7 * liquidFaceCenters(:,1)) .* cos(7 * liquidFaceCenters(:,2));
-patch(glassHeartAxes, 'Vertices', liquidVertices, ...
-    'Faces', glassFaces(liquidFaceMask, :), 'VertexNormals', glassNormals, ...
-    'FaceColor', [0.12 0.66 0.98], 'FaceAlpha', 0.70, ...
-    'EdgeColor', 'none', 'FaceLighting', 'phong', ...
-    'AmbientStrength', 0.75, 'DiffuseStrength', 0.72, ...
-    'SpecularStrength', 1.0, 'SpecularExponent', 52, 'HitTest', 'off');
-starPoints = (rand(180, 3) * 2 - 1) .* [0.9 0.5 0.9];
-starValue = (starPoints(:,1).^2 + (9/4)*starPoints(:,2).^2 + ...
-    starPoints(:,3).^2 - 1).^3 - starPoints(:,1).^2 .* starPoints(:,3).^3 ...
-    - (9/80) * starPoints(:,2).^2 .* starPoints(:,3).^3;
-starLimit = 0.18 * starPoints(:,1) - 0.14;
-insideStars = starValue < -0.08 & starPoints(:,3) < starLimit;
-scatter3(glassHeartAxes, starPoints(insideStars,1), ...
-    starPoints(insideStars,2), starPoints(insideStars,3), ...
-    12, [0.80 0.96 1.00], 'filled', 'MarkerFaceAlpha', 0.92, ...
-    'HitTest', 'off');
-light(glassHeartAxes, 'Position', [0.15 -0.15 -0.25], ...
-    'Color', [0.18 0.72 1.00], 'Style', 'local');
-light(glassHeartAxes, 'Position', [-1.8 -1.5 1.8], ...
-    'Color', [0.85 0.96 1.00], 'Style', 'infinite');
-light(glassHeartAxes, 'Position', [1.8 -1.2 1.2], ...
-    'Color', [0.58 0.83 1.00], 'Style', 'infinite');
-lighting(glassHeartAxes, 'phong');
-rng(oldRng);
-
 panelX = [1.05 1.67];
 panelY = [0.125 0.453];
 patch(axesHandle, [panelX(1) panelX(2) panelX(2) panelX(1)], ...
@@ -196,18 +110,27 @@ text(axesHandle, panelX(2), panelY(2) + 0.025, 'AI DRAMA', 'Color', gold, ...
     'FontName', 'Arial', 'FontSize', 8, 'HorizontalAlignment', 'right', ...
     'VerticalAlignment', 'middle', 'Interpreter', 'none');
 
-lyricShadow = text(axesHandle, 0.365 + 0.003, 0.194 - 0.008, '孤独的自由', ...
+lyricShadow = text(axesHandle, 0.365 + 0.003, 0.226 - 0.008, '孤独的自由', ...
     'Color', [0.015 0.02 0.035], 'FontName', fontName, 'FontSize', 20, ...
     'FontWeight', 'bold', 'HorizontalAlignment', 'center', ...
     'VerticalAlignment', 'middle', 'Interpreter', 'none');
-lyricText = text(axesHandle, 0.365, 0.194, '孤独的自由', ...
+lyricText = text(axesHandle, 0.365, 0.226, '孤独的自由', ...
     'Color', [0.97 0.98 1.00], 'FontName', fontName, 'FontSize', 20, ...
     'FontWeight', 'bold', 'HorizontalAlignment', 'center', ...
     'VerticalAlignment', 'middle', 'Interpreter', 'none');
+dialogueShadow = text(axesHandle, 0.365 + 0.003, 0.166 - 0.008, '', ...
+    'Color', [0.015 0.02 0.035], 'FontName', fontName, 'FontSize', 16, ...
+    'FontWeight', 'bold', 'HorizontalAlignment', 'center', ...
+    'VerticalAlignment', 'middle', 'Interpreter', 'none', 'Visible', 'off');
+dialogueText = text(axesHandle, 0.365, 0.166, '', ...
+    'Color', [0.96 0.89 0.74], 'FontName', fontName, 'FontSize', 16, ...
+    'FontWeight', 'bold', 'HorizontalAlignment', 'center', ...
+    'VerticalAlignment', 'middle', 'Interpreter', 'none', 'Visible', 'off');
 waveX = linspace(0.15, 1.10, 280);
-waveY = 0.135 + 0.012 * sin(2 * pi * waveX * 5);
-waveLine = plot(axesHandle, waveX, waveY, 'Color', [0.97 0.60 0.52], ...
-    'LineWidth', 1.15, 'HitTest', 'off');
+waveBaseline = 0.121;
+waveY = waveBaseline + 0.008 * sin(2 * pi * waveX * 5);
+waveLine = plot(axesHandle, waveX, waveY, 'Color', [0.66 0.79 0.91], ...
+    'LineWidth', 1.0, 'HitTest', 'off');
 progressY = 0.085;
 patch(axesHandle, [0.15 1.10 1.10 0.15], ...
     [progressY progressY progressY + 0.005 progressY + 0.005], ...
@@ -219,51 +142,81 @@ timeText = text(axesHandle, 1.105, 0.075, '00:00', 'Color', muted, ...
     'FontName', 'Arial', 'FontSize', 8, 'HorizontalAlignment', 'right', ...
     'Interpreter', 'none');
 
-audioPlayer = audioplayer(audioData, sampleRate * playbackRate);
+audioDuration = size(audioData, 1) / sampleRate;
+storyTimeScale = storyVideo.Duration / audioDuration;
+storyVoiceRate = storyAudioRate * storyTimeScale;
+voiceCues = [71.35 83.25];
+voiceSongCues = voiceCues / storyTimeScale;
+songPlaybackData = audioData;
+dialogueMusicGain = 0.58;
+fadeSamples = round(0.35 * sampleRate);
+for cueIndex = 1:size(voiceSongCues, 1)
+    firstDuckSample = max(1, floor(voiceSongCues(cueIndex, 1) * sampleRate) + 1);
+    lastDuckSample = min(size(songPlaybackData, 1), ...
+        floor(voiceSongCues(cueIndex, 2) * sampleRate));
+    duckLength = lastDuckSample - firstDuckSample + 1;
+    if duckLength > 0
+        cueGain = dialogueMusicGain * ones(duckLength, 1);
+        cueFadeSamples = min(fadeSamples, floor(duckLength / 2));
+        if cueFadeSamples > 0
+            cueGain(1:cueFadeSamples) = linspace(1, dialogueMusicGain, cueFadeSamples).';
+            cueGain(end-cueFadeSamples+1:end) = ...
+                linspace(dialogueMusicGain, 1, cueFadeSamples).';
+        end
+        songPlaybackData(firstDuckSample:lastDuckSample, :) = ...
+            songPlaybackData(firstDuckSample:lastDuckSample, :) .* cueGain;
+    end
+end
+audioPlayer = audioplayer(songPlaybackData, sampleRate * playbackRate);
 voicePlayer = [];
 voiceActive = false;
-% Story dialogue replaces the song during these sections. The outer lyric
-% follows the video's spoken captions, so voice and text stay synchronized.
-voiceCues = [72 83];
+% The story is slowed to the song's full duration. Its dialogue follows the
+% same time scale and overlays the backing track during the matching lyrics.
 voiceCueIndex = 1;
 outroTriggered = false;
 outroLineActive = false;
 finalLinePlayed = false;
-spokenCaptionTimes = [72 75.5 78 80];
+spokenCaptionTimes = [71.5 75 77.75 80 82.75];
 spokenCaptions = { ...
-    '我好喜欢这种天没有尽头的海边', ...
+    '我好喜欢这种天还没亮透的海边', ...
     '灰灰的冷冷的', ...
     '像世界还没醒', ...
-    '那我们就在这里建个小木屋吧'};
-videoClock = tic;
-songClock = tic;
-songElapsedBeforePause = 0;
+    '那我们就在这里建个小木屋吧', ...
+    '好'};
 nextVideoFrameTime = 1 / storyVideo.FrameRate;
 set(figureHandle, 'CloseRequestFcn', @closeVisualizer);
+set(figureHandle, 'SizeChangedFcn', @resizeVisualizer);
 play(audioPlayer);
+songClock = tic;
 
 while isgraphics(figureHandle) && ...
         (isplaying(audioPlayer) || voiceActive || ~finalLinePlayed)
-    rawVideoTime = toc(videoClock);
-    videoTime = min(rawVideoTime, storyVideo.Duration);
+    if isplaying(audioPlayer)
+        elapsed = min(toc(songClock), audioDuration / playbackRate);
+        songTime = min(audioDuration, elapsed * playbackRate);
+    else
+        elapsed = audioDuration / playbackRate;
+        songTime = audioDuration;
+    end
+    rawVideoTime = min(songTime * storyTimeScale, storyVideo.Duration);
+    videoTime = rawVideoTime;
 
     if voiceActive && ~isplaying(voicePlayer)
         voiceActive = false;
-        songClock = tic;
-        if isgraphics(figureHandle) && audioPlayer.CurrentSample < audioPlayer.TotalSamples
-            resume(audioPlayer);
-        end
     end
 
-    if ~voiceActive && voiceCueIndex <= size(voiceCues, 1) && ...
-            videoTime >= voiceCues(voiceCueIndex, 1)
-        if isplaying(audioPlayer)
-            pause(audioPlayer);
-            songElapsedBeforePause = songElapsedBeforePause + toc(songClock);
-        end
+    if ~voiceActive && voiceCueIndex <= size(voiceSongCues, 1) && ...
+            songTime >= voiceSongCues(voiceCueIndex, 1)
         firstSample = max(1, floor(voiceCues(voiceCueIndex, 1) * storyAudioRate) + 1);
         lastSample = min(size(storyAudio, 1), floor(voiceCues(voiceCueIndex, 2) * storyAudioRate));
-        voicePlayer = audioplayer(storyAudio(firstSample:lastSample, :), storyAudioRate);
+        dialogueAudio = storyAudio(firstSample:lastSample, :);
+        if exist('stretchAudio', 'file') == 2
+            dialogueAudio = stretchAudio(dialogueAudio, 1 / storyTimeScale, ...
+                'Method', 'wsola');
+            voicePlayer = audioplayer(dialogueAudio, storyAudioRate);
+        else
+            voicePlayer = audioplayer(dialogueAudio, storyVoiceRate);
+        end
         play(voicePlayer);
         voiceActive = true;
         voiceCueIndex = voiceCueIndex + 1;
@@ -271,7 +224,6 @@ while isgraphics(figureHandle) && ...
 
     if ~outroTriggered && rawVideoTime >= storyVideo.Duration
         outroTriggered = true;
-        set(videoImage, 'CData', outroStill);
     end
 
     if ~isplaying(audioPlayer) && ~finalLinePlayed && ~voiceActive
@@ -293,82 +245,66 @@ while isgraphics(figureHandle) && ...
         end
     end
 
-    elapsed = songElapsedBeforePause + toc(songClock);
-    if voiceActive
-        elapsed = songElapsedBeforePause;
-    end
-    songTime = elapsed * playbackRate;
-    rainYHead = mod(rainYHead0 - rawVideoTime .* rainSpeed, 1);
-    rainY = [rainYHead; rainYHead - 0.035; nan(1, rainCount)];
-    set(rainLine, 'XData', rainX(:).', 'YData', rainY(:).');
+    rainYHead = mod(rainYHead0 - elapsed .* rainSpeeds, 1);
+    rainXMoving = rainXHead + rainDrifts .* sin(elapsed * 0.22 + rainPhase);
+    set(rainHalo, 'XData', rainXMoving, 'YData', rainYHead);
+    set(rainDrops, 'XData', rainXMoving, 'YData', rainYHead);
+    set(rainGlints, 'XData', rainXMoving - 0.001, 'YData', rainYHead + 0.0015);
+    hairShine = 0.78 + 0.22 * abs(sin(elapsed * 0.85 + hairBeadPhase));
+    set(hairBeadHalo, 'SizeData', 5 * hairBeadSize .* hairShine);
+    set(hairBeadCore, 'SizeData', hairBeadSize .* (0.92 + 0.08 * hairShine));
+    set(hairBeadGlint, 'SizeData', max(0.8, 0.16 * hairBeadSize .* hairShine));
     envIndex = min(numel(envelope), max(1, floor(songTime / envelopeStep) + 1));
     energy = envelope(envIndex);
     beatPulse = beatStrength(elapsed, slowBeatTimes);
-    pulse = min(0.34, 0.055 * energy + 0.25 * beatPulse);
-    jump = 0.035 * beatPulse + 0.006 * energy;
-
-    heartPulseScale = 1 + min(0.10, pulse * 0.34);
-    heartWidth = heartAxesWidth * heartPulseScale;
-    heartHeight = heartAxesHeight * heartPulseScale;
-    heartCenterYNorm = heartAxesCenterY + jump;
-    set(glassHeartAxes, 'Position', [ ...
-        heartAxesCenterX - heartWidth/2, heartCenterYNorm - heartHeight/2, ...
-        heartWidth, heartHeight]);
-
-    rippleCycle = mod(elapsed, 3.0);
-    for rippleIndex = 1:3
-        rippleAge = rippleCycle - (rippleIndex - 1) * 0.42;
-        if rippleAge >= 0 && rippleAge <= 1.65
-            rippleProgress = rippleAge / 1.65;
-            rippleRadius = 0.045 + 0.16 * rippleProgress;
-            rippleFade = sin(pi * rippleProgress);
-            set(rippleLines(rippleIndex), ...
-                'XData', heartCenterX + rippleRadius * cos(orbitT), ...
-                'YData', heartCenterY + 0.65 * rippleRadius * sin(orbitT), ...
-                'Color', [0.34 0.48 0.62] + 0.30 * rippleFade, ...
-                'LineWidth', 0.45 + 0.75 * rippleFade, 'Visible', 'on');
-        else
-            set(rippleLines(rippleIndex), 'Visible', 'off');
-        end
-    end
-
-    waveAmplitude = 0.012 + 0.038 * energy + 0.018 * beatPulse;
+    waveWindowSamples = max(2, round(4.0 / envelopeStep));
+    waveFirstIndex = max(1, envIndex - waveWindowSamples + 1);
+    waveIndices = round(linspace(waveFirstIndex, envIndex, numel(waveX)));
+    waveProfile = reshape(envelope(waveIndices), size(waveX));
+    waveProfile = min(1, max(0, waveProfile));
     wavePhase = elapsed * 7.5;
-    set(waveLine, 'YData', 0.135 + waveAmplitude .* ...
-        (0.68 * sin(2 * pi * waveX * 5 - wavePhase) + ...
-        0.32 * sin(2 * pi * waveX * 11 - 1.7 * wavePhase)));
+    waveShape = 0.74 * (2 * waveProfile - 1) + ...
+        0.26 * sin(2 * pi * waveX * 4 - wavePhase);
+    waveAmplitude = 0.012 + 0.012 * energy + 0.006 * beatPulse;
+    set(waveLine, 'YData', waveBaseline + waveAmplitude .* waveShape);
     progress = min(1, audioPlayer.CurrentSample / max(audioPlayer.TotalSamples, 1));
     set(progressPatch, 'XData', [0.15 0.15 + 0.95 * progress ...
         0.15 + 0.95 * progress 0.15]);
     set(timeText, 'String', formatTime(songTime));
 
     lyricIndex = find(lyricTimes <= songTime, 1, 'last');
-    if voiceActive
-        if outroLineActive
-            currentLyric = '月我好想你';
-        else
-            captionIndex = find(spokenCaptionTimes <= videoTime, 1, 'last');
-            if isempty(captionIndex)
-                captionIndex = 1;
-            end
-            captionIndex = min(captionIndex, numel(spokenCaptions));
-            currentLyric = spokenCaptions{captionIndex};
-        end
-    elseif isempty(lyricIndex)
+    if isempty(lyricIndex)
         currentLyric = '孤独的自由';
     else
         currentLyric = lyricLines{lyricIndex};
     end
     set(lyricText, 'String', currentLyric);
     set(lyricShadow, 'String', currentLyric);
+    if voiceActive
+        if outroLineActive
+            currentDialogue = '好久不见';
+        else
+            captionIndex = find(spokenCaptionTimes <= videoTime, 1, 'last');
+            if isempty(captionIndex)
+                captionIndex = 1;
+            end
+            captionIndex = min(captionIndex, numel(spokenCaptions));
+            currentDialogue = spokenCaptions{captionIndex};
+        end
+        set(dialogueText, 'String', currentDialogue, 'Visible', 'on');
+        set(dialogueShadow, 'String', currentDialogue, 'Visible', 'on');
+    else
+        set(dialogueText, 'Visible', 'off');
+        set(dialogueShadow, 'Visible', 'off');
+    end
 
     drawnow limitrate;
     pause(1 / 30);
 end
 
 if isgraphics(figureHandle)
-    set(lyricText, 'String', '最孤独的自由');
-    set(lyricShadow, 'String', '最孤独的自由');
+    set(dialogueText, 'String', '好久不见', 'Visible', 'on');
+    set(dialogueShadow, 'String', '好久不见', 'Visible', 'on');
     drawnow;
     while isgraphics(figureHandle)
         drawnow;
@@ -384,6 +320,19 @@ end
             stop(voicePlayer);
         end
         delete(figureHandle);
+    end
+
+    function resizeVisualizer(~, ~)
+        if ~isgraphics(figureHandle)
+            return;
+        end
+        figurePosition = get(figureHandle, 'Position');
+        targetHeight = figurePosition(3) / aspect;
+        if abs(figurePosition(4) - targetHeight) < 1
+            return;
+        end
+        figurePosition(4) = targetHeight;
+        set(figureHandle, 'Position', figurePosition);
     end
 end
 
